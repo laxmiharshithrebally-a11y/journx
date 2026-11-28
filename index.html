@@ -16,7 +16,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <!-- Application Stylesheet -->
-  <link rel="stylesheet" href="./src/styles.css?v=12.0">
+  <link rel="stylesheet" href="./src/styles.css?v=13.0">
 </head>
 <body>
 
@@ -266,19 +266,42 @@
       <!-- ── TAB 1: MAIN JOURNEY PLANNER & MULTIMODAL COMPARISON ── -->
       <section id="tab-planner" class="command-tab-page" style="display: block;">
         
-        <!-- Natural Language Travel Goal Input -->
+        <!-- Conversational AI Travel Concierge & Goal Intelligence (Safar-Style) -->
         <div class="ai-natural-prompt-box">
-          <div class="card-micro-label">NATURAL-LANGUAGE TRAVEL GOAL INTELLIGENCE</div>
-          <textarea id="ai-prompt-input" class="ai-prompt-input" placeholder="Describe your travel goal in natural language (e.g. 'Plan a 7-day trip from Hyderabad to Goa for 4 people under ₹60,000. I want comfortable travel and don't want to drive more than 6 hours a day.')"></textarea>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+            <div class="card-micro-label">CONVERSATIONAL TRAVEL CONCIERGE & GOAL PLANNER</div>
+            <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--amber-primary);">TRY BUDGET DISCOVERY OR ANY INDIAN CITY</span>
+          </div>
+
+          <!-- Quick Suggestion Chips for Amount-based / Days-based Trips -->
+          <div class="chat-suggestions-bar" id="chat-suggestions-bar">
+            <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dim); display: flex; align-items: center; margin-right: 0.3rem;">SUGGEST:</span>
+            <button class="chat-suggestion-chip" data-prompt="Suggest trips under 15000 for 4 days from Delhi">💰 Trips Under ₹15,000</button>
+            <button class="chat-suggestion-chip" data-prompt="Plan a 4-day budget trip to Varanasi for 2 people under ₹12,000">🛕 Varanasi (Kashi) 4-Day Plan</button>
+            <button class="chat-suggestion-chip" data-prompt="Plan a 4-day beach trip to Goa for 2 friends under ₹25,000">🏖️ Goa Beach Explorer</button>
+            <button class="chat-suggestion-chip" data-prompt="Plan a 3-day royal heritage trip to Jaipur under ₹15,000">🏰 Jaipur Royal Heritage</button>
+            <button class="chat-suggestion-chip" data-prompt="Plan a 4-day snow trip to Manali under ₹20,000">🏔️ Manali Snow Escape</button>
+            <button class="chat-suggestion-chip" data-prompt="Weekend getaway for 2 days from Mumbai">⏱️ 2-Day Weekend Escape</button>
+          </div>
+
+          <textarea id="ai-prompt-input" class="ai-prompt-input" placeholder="Type naturally: e.g. 'Plan 4 days in Varanasi under ₹12,000' or 'Suggest trips under ₹15,000 for 3 days' or 'Best street food in Varanasi'"></textarea>
           
           <div class="prompt-action-bar">
             <span style="font-size: 0.8rem; color: var(--text-dim);">
-              Extracts: Origin &bull; Destination &bull; Duration &bull; Party Size &bull; Budget &bull; Mode Preferences
+              Extracts: Destination &bull; Budget Discovery &bull; Daily Routines &bull; Food & Sights &bull; Interactive Map
             </span>
-            <button id="btn-analyze-prompt" class="btn-primary-action btn-sm-compact">
-              Synthesize Journey Goal ⚡
-            </button>
+            <div style="display: flex; gap: 0.5rem;">
+              <button id="btn-chat-ask" class="btn-secondary-action btn-sm-compact" style="border-color: var(--amber-primary); color: #fff;">
+                💬 Ask Assistant
+              </button>
+              <button id="btn-analyze-prompt" class="btn-primary-action btn-sm-compact">
+                Synthesize Journey Goal ⚡
+              </button>
+            </div>
           </div>
+
+          <!-- Dynamic Chat Response & Recommendation Container -->
+          <div id="chat-ai-response-box" style="display: none; margin-top: 1rem;"></div>
         </div>
 
         <!-- Structured Input Form Surface -->
@@ -371,11 +394,12 @@
           <!-- Quick Corridor Chips -->
           <div class="quick-corridor-chips">
             <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dim);">POPULAR CORRIDORS:</span>
+            <button class="corridor-chip-btn" data-from="New Delhi" data-to="Varanasi">🛕 Delhi → Varanasi</button>
             <button class="corridor-chip-btn" data-from="Hyderabad" data-to="Goa">🚗 Hyderabad → Goa</button>
             <button class="corridor-chip-btn" data-from="Mumbai" data-to="Goa">🌊 Mumbai → Goa</button>
+            <button class="corridor-chip-btn" data-from="New Delhi" data-to="Jaipur">🏰 Delhi → Jaipur</button>
             <button class="corridor-chip-btn" data-from="New Delhi" data-to="Manali">🏔️ Delhi → Manali</button>
             <button class="corridor-chip-btn" data-from="London" data-to="Paris">🚄 London → Paris</button>
-            <button class="corridor-chip-btn" data-from="New York" data-to="Washington DC">✈️ New York → Washington DC</button>
             <button class="corridor-chip-btn" data-from="Dubai" data-to="Abu Dhabi">🏜️ Dubai → Abu Dhabi</button>
             <button class="corridor-chip-btn" data-from="Tokyo" data-to="Kyoto">🚅 Tokyo → Kyoto</button>
           </div>
@@ -432,6 +456,9 @@
           </div>
 
           <div id="multimodal-strategy-cards" class="multimodal-options-grid"></div>
+
+          <!-- Safar-Grade Destination Intelligence & Day-by-Day Experience -->
+          <div id="safar-destination-container" style="margin-top: 2.25rem;"></div>
 
           <!-- ESG Sustainability & Carbon Neutrality Benchmark -->
           <div class="surface-card" style="padding: 1.8rem 2rem; margin-top: 2rem; border-left: 5px solid var(--emerald-success);">
@@ -513,6 +540,17 @@
                 <button class="map-basemap-btn" data-basemap="google-native">⚡ 3D Vector (SDK)</button>
                 <button class="map-basemap-btn" data-basemap="osm">🌐 OSM</button>
               </div>
+            </div>
+
+            <!-- Interactive Map Waypoint Explorer & Animated Tour Ribbon -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem; background: rgba(15, 23, 42, 0.6); padding: 0.65rem 1rem; border-radius: 12px; border: 1px solid var(--border-subtle);">
+              <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--amber-primary); font-weight: 700;">WAYPOINTS:</span>
+                <div id="map-waypoints-ribbon" class="map-waypoints-ribbon" style="margin-bottom:0; padding:0;"></div>
+              </div>
+              <button id="btn-play-map-tour" class="btn-primary-action btn-sm-compact" style="background: rgba(245, 158, 11, 0.22); border-color: var(--amber-primary); color: #fff; font-size: 0.76rem;">
+                ▶ Play Interactive Trip Tour
+              </button>
             </div>
 
             <div id="map-canvas-container" style="position: relative; width: 100%; height: 480px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-subtle);">
@@ -1293,6 +1331,6 @@
   </script>
 
   <!-- Master Application Script -->
-  <script type="module" src="./src/main.js?v=12.0"></script>
+  <script type="module" src="./src/main.js?v=13.0"></script>
 </body>
 </html>

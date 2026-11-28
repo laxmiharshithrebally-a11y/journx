@@ -9,6 +9,8 @@ import hashlib
 import math
 import time
 
+from src.destination_guides import get_destination_guide, handle_ai_chat_query
+
 PORT = int(os.environ.get('PORT', 8080))
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(DIRECTORY, 'journx.db')
@@ -491,8 +493,9 @@ class JournXHandler(http.server.SimpleHTTPRequestHandler):
                 # AI Recommendation Strategy (Nemotron Consensus Simulation)
                 recommendation = pick_best_recommendation(options, budget, travelers, days)
 
-                # Generated Day-by-Day Itinerary
-                itinerary = generate_itinerary_schedule(origin, destination, days)
+                # Rich Safar-Grade Destination Guide & Day-by-Day Routine
+                guide = get_destination_guide(origin, destination, days, travelers, budget)
+                itinerary = guide.get('daily_routine') or generate_itinerary_schedule(origin, destination, days)
 
                 self.send_json({
                     'status': 'ok',
@@ -509,7 +512,8 @@ class JournXHandler(http.server.SimpleHTTPRequestHandler):
                     },
                     'options': options,
                     'recommendation': recommendation,
-                    'itinerary': itinerary
+                    'itinerary': itinerary,
+                    'guide': guide
                 })
             except Exception as e:
                 self.send_json({'status': 'error', 'message': str(e)}, 500)
@@ -548,6 +552,31 @@ class JournXHandler(http.server.SimpleHTTPRequestHandler):
             prompt_text = payload.get('prompt', '').strip()
             extracted = extract_natural_language_intent(prompt_text)
             self.send_json({'status': 'ok', 'extracted': extracted})
+            return
+
+        # 5B. Conversational AI Chat & Budget-Based Trip Discovery
+        if path == '/api/ai/chat':
+            prompt_text = payload.get('prompt', '').strip()
+            chat_context = payload.get('context')
+            chat_res = handle_ai_chat_query(prompt_text, chat_context)
+            recs = []
+            for r in chat_res.get('recommendations', []):
+                recs.append({
+                    'destination': r.get('dest') or r.get('destination', ''),
+                    'estimated_total': r.get('est_cost') or r.get('estimated_total', 0),
+                    'days': r.get('days', 3),
+                    'style': r.get('style', 'Comfort'),
+                    'highlights': r.get('highlight') or r.get('highlights', ''),
+                    'best_for': r.get('best_for', '')
+                })
+            self.send_json({
+                'status': 'ok',
+                'answer': chat_res.get('reply', ''),
+                'recommendations': recs,
+                'guide': chat_res.get('guide'),
+                'type': chat_res.get('type'),
+                'result': chat_res
+            })
             return
 
         # 6. Trip Guardian Autonomous Replanning

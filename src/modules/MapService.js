@@ -486,4 +486,124 @@ export class MapService {
 
     this.resize();
   }
+
+  // ─────────────────────────────────────────────────────────────
+  // 4. Safar-Style Waypoint Markers & Animated Tour Engine
+  // ─────────────────────────────────────────────────────────────
+  setDestinationWaypoints(places = []) {
+    this.destinationPlaces = places;
+    if (!this.map || !places || places.length === 0) return;
+
+    if (!this.waypointsLayer) {
+      this.waypointsLayer = L.layerGroup().addTo(this.map);
+    } else {
+      this.waypointsLayer.clearLayers();
+    }
+
+    this.placeMarkers = [];
+
+    // Populate ribbon in the map toolbar
+    const ribbonEl = document.getElementById('map-waypoints-ribbon');
+    if (ribbonEl) {
+      ribbonEl.innerHTML = places.map((p, idx) => `
+        <button class="map-waypoint-pill-btn" data-place-idx="${idx}" title="${p.name} (${p.timing})">
+          <span>${p.icon || '📍'}</span>
+          <strong>${idx + 1}.</strong> ${p.name.split('(')[0].trim()}
+        </button>
+      `).join('');
+
+      ribbonEl.querySelectorAll('.map-waypoint-pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.placeIdx);
+          this.flyToPlace(idx);
+        });
+      });
+    }
+
+    // Add map markers for each place
+    places.forEach((p, idx) => {
+      if (!p.lat || !p.lng) return;
+
+      const placeIcon = L.divIcon({
+        className: 'safar-place-pin',
+        html: `
+          <div style="background:#0F172A; border:2px solid #F59E0B; color:#F59E0B; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:12px; box-shadow:0 0 14px rgba(245,158,11,0.6); cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif;">
+            ${idx + 1}
+          </div>
+        `,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+
+      const popupHtml = `
+        <div style="font-family:'Plus Jakarta Sans',sans-serif; max-width:260px; padding:4px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-size:16px;">${p.icon || '📍'}</span>
+            <span style="font-size:10px; font-weight:700; color:#F59E0B; background:rgba(245,158,11,0.15); padding:2px 6px; border-radius:4px;">Day ${p.day || (idx + 1)}</span>
+          </div>
+          <strong style="color:#0F141C; font-size:13px; line-height:1.3; display:block; margin-bottom:4px;">${p.name}</strong>
+          <div style="font-size:11px; color:#475569; margin-bottom:4px;">🕒 ${p.timing || 'All Day'} &bull; 🎟️ ${p.cost || 'Free'}</div>
+          <p style="font-size:11px; color:#334155; line-height:1.4; margin:0 0 6px 0;">${p.desc}</p>
+          ${p.tip ? `<div style="font-size:10px; color:#0369A1; background:#F0F9FF; padding:4px 6px; border-radius:4px; border-left:2px solid #0284C7;">💡 <strong>Local Tip:</strong> ${p.tip}</div>` : ''}
+        </div>
+      `;
+
+      const marker = L.marker([p.lat, p.lng], { icon: placeIcon }).bindPopup(popupHtml);
+      this.waypointsLayer.addLayer(marker);
+      this.placeMarkers.push(marker);
+    });
+
+    // Wire up Tour Play Button if present
+    const btnTour = document.getElementById('btn-play-map-tour');
+    if (btnTour) {
+      btnTour.onclick = () => this.playAnimatedTour();
+    }
+  }
+
+  flyToPlace(index) {
+    if (!this.map || !this.destinationPlaces || !this.destinationPlaces[index]) return;
+    const p = this.destinationPlaces[index];
+    this.map.flyTo([p.lat, p.lng], 15, { animate: true, duration: 1.2 });
+    if (this.placeMarkers && this.placeMarkers[index]) {
+      setTimeout(() => {
+        this.placeMarkers[index].openPopup();
+      }, 1250);
+    }
+    if (window.showToast) {
+      window.showToast(`🎯 Showing ${p.name} (${p.timing})`);
+    }
+  }
+
+  playAnimatedTour() {
+    if (!this.map || !this.destinationPlaces || this.destinationPlaces.length === 0) {
+      if (window.showToast) window.showToast("Plan a journey first to unlock interactive destination tour.");
+      return;
+    }
+
+    if (this.isTourRunning) {
+      this.isTourRunning = false;
+      if (window.showToast) window.showToast("⏹️ Interactive tour paused.");
+      return;
+    }
+
+    this.isTourRunning = true;
+    let currentIdx = 0;
+    if (window.showToast) {
+      window.showToast("🚀 Playing Interactive Safar-Style Tour...");
+    }
+
+    const nextStop = () => {
+      if (!this.isTourRunning || currentIdx >= this.destinationPlaces.length) {
+        this.isTourRunning = false;
+        if (window.showToast) window.showToast("✅ Destination tour completed!");
+        return;
+      }
+
+      this.flyToPlace(currentIdx);
+      currentIdx++;
+      setTimeout(nextStop, 3500);
+    };
+
+    nextStop();
+  }
 }
