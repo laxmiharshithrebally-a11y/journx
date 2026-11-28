@@ -244,6 +244,82 @@ export class MapService {
   }
 
   // ─────────────────────────────────────────────────────────────
+  // Safar-Style Great-Circle Spherical Math & Animated Polyline
+  // ─────────────────────────────────────────────────────────────
+  computeGreatCircleArc(startLat, startLng, endLat, endLng, n = 96) {
+    const R = Math.PI / 180;
+    const l1 = startLng * R, p1 = startLat * R, l2 = endLng * R, p2 = endLat * R;
+    const d = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2));
+    if (!d) return [[startLat, startLng], [endLat, endLng]];
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const f = i / n, A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d);
+      const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2);
+      const y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2);
+      const z = A * Math.sin(p1) + B * Math.sin(p2);
+      const lat = Math.atan2(z, Math.sqrt(x * x + y * y)) / R;
+      const lng = Math.atan2(y, x) / R;
+      pts.push([lat, lng]);
+    }
+    return pts;
+  }
+
+  animatePolyline(coords, options = {}) {
+    if (!this.map || !coords || coords.length === 0) return;
+    if (this.routeLine) {
+      this.map.removeLayer(this.routeLine);
+      this.routeLine = null;
+    }
+    if (this.glowLine) {
+      this.map.removeLayer(this.glowLine);
+      this.glowLine = null;
+    }
+
+    const duration = options.duration || 1400;
+    const color = options.color || '#F59E0B';
+    const weight = options.weight || 5;
+
+    // Glowing halo line
+    this.glowLine = L.polyline([coords[0]], {
+      color: color,
+      weight: weight + 6,
+      opacity: 0.28,
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(this.map);
+
+    // Sharp core route line
+    this.routeLine = L.polyline([coords[0]], {
+      color: color,
+      weight: weight,
+      opacity: 0.95,
+      dashArray: options.dashArray || null,
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(this.map);
+
+    const startTime = performance.now();
+    const totalPoints = coords.length;
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      // Safar cubic ease-out deceleration curve
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const pointsToShow = Math.max(2, Math.ceil(totalPoints * ease));
+      const currentSlice = coords.slice(0, pointsToShow);
+
+      if (this.routeLine) this.routeLine.setLatLngs(currentSlice);
+      if (this.glowLine) this.glowLine.setLatLngs(currentSlice);
+
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      }
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ─────────────────────────────────────────────────────────────
   // 3. Multi-Modal Corridor Rendering (Road, Train, Flight)
   // ─────────────────────────────────────────────────────────────
   async renderJourneyRoute(originCity, destCity, isDetour = false, transportMode = 'Road') {
@@ -319,13 +395,12 @@ export class MapService {
         arcPoints.push([curLat, curLng]);
       }
 
-      this.routeLine = L.polyline(arcPoints, {
+      this.animatePolyline(arcPoints, {
         color: '#06B6D4',
         weight: 4,
-        opacity: 0.9,
         dashArray: '8, 8',
-        lineCap: 'round'
-      }).addTo(this.map);
+        duration: 1500
+      });
 
       const midPoint = arcPoints[Math.floor(steps / 2)];
       const flightIcon = L.divIcon({
@@ -350,13 +425,12 @@ export class MapService {
         [lat2, lng2]
       ];
 
-      this.routeLine = L.polyline(trainCoords, {
+      this.animatePolyline(trainCoords, {
         color: '#10B981',
         weight: 5,
-        opacity: 0.9,
         dashArray: '10, 6',
-        lineCap: 'square'
-      }).addTo(this.map);
+        duration: 1500
+      });
 
       const stationIcon = L.divIcon({
         className: 'journx-map-pin',
@@ -438,14 +512,12 @@ export class MapService {
         ];
       }
 
-      this.routeLine = L.polyline(routeCoords, {
+      this.animatePolyline(routeCoords, {
         color: isDetour ? '#F43F5E' : '#F59E0B',
         weight: 5,
-        opacity: isDetour ? 0.5 : 0.95,
         dashArray: isDetour ? '6, 8' : null,
-        lineCap: 'round',
-        lineJoin: 'round'
-      }).addTo(this.map);
+        duration: 1600
+      });
     }
 
     // 4. Trip Guardian Detour Bypass

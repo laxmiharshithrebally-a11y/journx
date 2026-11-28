@@ -30,6 +30,7 @@ export class UIManager {
     this.bindCalendarExport();
     this.bindKeyboardShortcuts();
     this.bindSafarChatSpace();
+    this.bindSafarPanelToggles();
 
     if (this.currentUser && this.dom.appUserNameBadge) {
       this.dom.appUserNameBadge.textContent = `👤 ${this.currentUser.name || "Harshith (Verified Traveler)"}`;
@@ -1361,6 +1362,65 @@ export class UIManager {
     }
   }
 
+
+  bindSafarPanelToggles() {
+    const leftPanel = document.getElementById('safar-panel-left');
+    const rightPanel = document.getElementById('safar-panel-right');
+    const btnCollapseLeft = document.getElementById('btn-collapse-left-panel');
+    const btnOpenLeft = document.getElementById('btn-open-left-panel');
+    const btnCollapseRight = document.getElementById('btn-collapse-right-panel');
+    const btnOpenRight = document.getElementById('btn-open-right-panel');
+
+    if (btnCollapseLeft && leftPanel && btnOpenLeft) {
+      btnCollapseLeft.addEventListener('click', () => {
+        leftPanel.classList.add('collapsed');
+        btnOpenLeft.style.display = 'flex';
+        setTimeout(() => { if (this.app.mapService) this.app.mapService.resize(); }, 400);
+      });
+      btnOpenLeft.addEventListener('click', () => {
+        leftPanel.classList.remove('collapsed');
+        btnOpenLeft.style.display = 'none';
+        setTimeout(() => { if (this.app.mapService) this.app.mapService.resize(); }, 400);
+      });
+    }
+
+    if (btnCollapseRight && rightPanel && btnOpenRight) {
+      btnCollapseRight.addEventListener('click', () => {
+        rightPanel.classList.add('collapsed');
+        btnOpenRight.style.display = 'flex';
+        setTimeout(() => { if (this.app.mapService) this.app.mapService.resize(); }, 400);
+      });
+      btnOpenRight.addEventListener('click', () => {
+        rightPanel.classList.remove('collapsed');
+        btnOpenRight.style.display = 'none';
+        setTimeout(() => { if (this.app.mapService) this.app.mapService.resize(); }, 400);
+      });
+    }
+
+    // Quick corridor buttons in top nav & left panel
+    document.querySelectorAll('.quick-corridor-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const from = btn.getAttribute('data-from');
+        const to = btn.getAttribute('data-to');
+        if (from && this.dom.inputOrigin) this.dom.inputOrigin.value = from;
+        if (to && this.dom.inputDest) this.dom.inputDest.value = to;
+        this.openConfirmationPanel();
+        if (rightPanel) rightPanel.classList.remove('collapsed');
+        if (btnOpenRight) btnOpenRight.style.display = 'none';
+      });
+    });
+
+    // Basemap buttons
+    document.querySelectorAll('.map-basemap-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.map-basemap-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const bm = btn.getAttribute('data-basemap');
+        if (this.app.mapService) this.app.mapService.setBaseMap(bm);
+      });
+    });
+  }
+
   renderSafarDestinationGuide(guide) {
     if (!this.dom.safarContainer || !guide) return;
     const c = guide.on_ground_costs_per_person || {};
@@ -1370,8 +1430,22 @@ export class UIManager {
     const routines = guide.daily_routine || [];
     const places = guide.places || [];
 
+    const travelers = this.app.currentJourney?.travelers || 2;
+    const targetBudget = this.app.currentJourney?.budget || 15000;
+    const perPerson = c.total_on_ground || 4540;
+    const groupTotal = perPerson * travelers;
+    const savings = targetBudget - groupTotal;
+
+    const parts = [
+      ['Stay', c.stay_budget || 1500, '#ff7a1a'],
+      ['Food', c.food_dining || 1600, '#34d399'],
+      ['Local Transit', c.local_transport || 600, '#a78bfa'],
+      ['Sightseeing', c.sightseeing_activities || 840, '#fbbf24'],
+      ['Buffer (5%)', Math.round(perPerson * 0.05), '#94a3b8']
+    ];
+
     const html = `
-      <div class="surface-card" style="padding: 0; overflow: hidden; margin-top: 2rem; border: 1px solid rgba(245, 158, 11, 0.25);">
+      <div class="surface-card" style="padding: 0; overflow: hidden; margin-top: 1.5rem; border: 1px solid rgba(245, 158, 11, 0.25);">
         
         <!-- 1. Safar Hero Header Banner -->
         <div class="safar-destination-hero" style="background-image: linear-gradient(180deg, rgba(15,23,42,0.4) 0%, rgba(15,23,42,0.95) 100%), url('${guide.hero_image || 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1200&q=80'}');">
@@ -1383,102 +1457,104 @@ export class UIManager {
               ${bt.season_badge || 'Optimal Season'}
             </span>
           </div>
-          <h2 style="font-family: var(--font-display); font-size: 2.1rem; color: #fff; margin-bottom: 0.4rem; font-weight: 800;">
+          <h2 style="font-family: var(--font-display); font-size: 1.8rem; color: #fff; margin-bottom: 0.35rem; font-weight: 800;">
             ${guide.city}, ${guide.state}
           </h2>
-          <p style="font-size: 1rem; color: var(--text-main); max-width: 800px; line-height: 1.5; margin: 0 0 1rem 0;">
+          <p style="font-size: 0.92rem; color: var(--text-main); line-height: 1.45; margin: 0 0 1rem 0;">
             ${guide.tagline || ''}
           </p>
-          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-            <button id="btn-safar-explore-map" class="btn-primary-action btn-sm-compact" style="background: var(--amber-primary); color: #000; font-weight: 700;">
-              📍 Explore All ${places.length} Waypoints on Map
+
+          <!-- 3-Box Highlight Hero Row (Safar Pattern) -->
+          <div class="safar-price-row">
+            <div class="safar-price-box highlight">
+              <div class="lbl">Per Person</div>
+              <div class="val">₹${perPerson.toLocaleString()}</div>
+            </div>
+            <div class="safar-price-box">
+              <div class="lbl">Group (${travelers}p)</div>
+              <div class="val">₹${groupTotal.toLocaleString()}</div>
+            </div>
+            <div class="safar-price-box">
+              <div class="lbl">${savings >= 0 ? 'You Save' : 'Budget Gap'}</div>
+              <div class="val" style="color: ${savings >= 0 ? 'var(--emerald-success)' : 'var(--amber-primary)'};">
+                ₹${Math.abs(savings).toLocaleString()}
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.5rem;">
+            <button id="btn-safar-explore-map" class="btn-primary-action btn-sm-compact" style="background: var(--amber-primary); color: #000; font-weight: 700; font-size: 0.74rem;">
+              📍 Explore ${places.length} Waypoints
             </button>
-            <button id="btn-safar-tour" class="btn-secondary-action btn-sm-compact" style="border-color: #fff; color: #fff;">
+            <button id="btn-safar-tour" class="btn-secondary-action btn-sm-compact" style="border-color: #fff; color: #fff; font-size: 0.74rem;">
               ▶ Play Animated Tour
             </button>
           </div>
         </div>
 
-        <div style="padding: 2rem;">
-          
-          <!-- 2. Best Time to Visit & Weather Overview -->
-          <div class="safar-best-time-box">
-            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
-              <span style="font-size: 1.3rem;">📅</span>
-              <strong style="color: #fff; font-family: var(--font-display); font-size: 1.05rem;">Best Time to Visit & Seasonal Guidance</strong>
+        <div style="padding: 1.5rem;">
+
+          <!-- 2. Where Your Money Goes: 6-Color Segmented Stack Bar -->
+          <div style="margin-bottom: 1.75rem;">
+            <div class="card-micro-label">TRANSPARENT EXPENSE DISTRIBUTION</div>
+            <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: #fff; margin-bottom: 0.35rem;">
+              Where Your Money Goes
+            </h3>
+            
+            <div class="safar-stack-bar">
+              ${parts.map(([, val, col]) => `<div style="flex: ${Math.max(val, 1)}; background: ${col};" title="${val}"></div>`).join('')}
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; font-size: 0.85rem; line-height: 1.5;">
+
+            <div class="safar-stack-legend">
+              ${parts.map(([name, val, col]) => `
+                <div class="safar-stack-legend-item">
+                  <i style="background: ${col};"></i>
+                  <span>${name}</span>
+                  <b>₹${val.toLocaleString()}</b>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- 3. Best Time to Visit Box -->
+          <div class="safar-best-time-box">
+            <div style="display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.65rem;">
+              <span style="font-size: 1.15rem;">📅</span>
+              <strong style="color: #fff; font-family: var(--font-display); font-size: 0.95rem;">Best Time to Visit</strong>
+            </div>
+            <div style="display: grid; gap: 0.5rem; font-size: 0.82rem; line-height: 1.45;">
               <div>
                 <span style="color: var(--emerald-success); font-weight: 700;">✔ Recommended:</span>
                 <span style="color: var(--text-main);">${bt.recommended || 'October to March'}</span>
               </div>
               <div>
                 <span style="color: var(--rose-danger); font-weight: 700;">✖ Avoid:</span>
-                <span style="color: var(--text-muted);">${bt.avoid || 'Peak May–June heat & heavy monsoon'}</span>
+                <span style="color: var(--text-muted);">${bt.avoid || 'Peak May–June heat'}</span>
               </div>
             </div>
             ${bt.weather_tip ? `
-              <div style="margin-top: 0.65rem; padding-top: 0.65rem; border-top: 1px dashed rgba(245, 158, 11, 0.2); font-size: 0.8rem; color: var(--amber-primary);">
-                💡 <strong>Local Packing Tip:</strong> ${bt.weather_tip}
+              <div style="margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed rgba(245, 158, 11, 0.2); font-size: 0.78rem; color: var(--amber-primary);">
+                💡 <strong>Tip:</strong> ${bt.weather_tip}
               </div>
             ` : ''}
           </div>
 
-          <!-- 3. Ground Cost Calculator (Per Person) -->
-          <div style="margin-top: 2rem;">
-            <div class="card-micro-label">TRANSPARENT EXPENSE BREAKDOWN</div>
-            <h3 style="font-family: var(--font-display); font-size: 1.3rem; color: #fff; margin-bottom: 0.5rem;">
-              Estimated On-Ground Expenses (Excluding Transit)
-            </h3>
-            <p style="font-size: 0.82rem; color: var(--text-dim); margin-bottom: 1.25rem;">
-              Real ground reality in India: realistic double-sharing hotel rates, street food, temple tickets, and local e-rickshaws.
-            </p>
-
-            <div class="safar-costs-grid">
-              <div class="safar-cost-card">
-                <span class="cost-cat-label">🏨 STAY & LODGING</span>
-                <div class="cost-amount-val">₹${(c.stay_budget || 1500).toLocaleString()}</div>
-                <div class="cost-subtext">3 Nights Budget Sharing</div>
-              </div>
-              <div class="safar-cost-card">
-                <span class="cost-cat-label">🍛 FOOD & DINING</span>
-                <div class="cost-amount-val">₹${(c.food_dining || 1600).toLocaleString()}</div>
-                <div class="cost-subtext">~₹400 / Day Full Meals</div>
-              </div>
-              <div class="safar-cost-card">
-                <span class="cost-cat-label">🛺 LOCAL TRANSIT</span>
-                <div class="cost-amount-val">₹${(c.local_transport || 600).toLocaleString()}</div>
-                <div class="cost-subtext">E-Rickshaws & Autos</div>
-              </div>
-              <div class="safar-cost-card">
-                <span class="cost-cat-label">🎟️ SIGHTS & ENTRY</span>
-                <div class="cost-amount-val">₹${(c.sightseeing_activities || 840).toLocaleString()}</div>
-                <div class="cost-subtext">Boat, Temples & Stupa</div>
-              </div>
-              <div class="safar-cost-card" style="border-color: var(--amber-primary); background: rgba(245, 158, 11, 0.08);">
-                <span class="cost-cat-label" style="color: var(--amber-primary);">💰 TOTAL ON-GROUND</span>
-                <div class="cost-amount-val" style="color: var(--amber-primary);">₹${(c.total_on_ground || 4540).toLocaleString()}</div>
-                <div class="cost-subtext">Per Person On-Ground</div>
-              </div>
-            </div>
-          </div>
-
           <!-- 4. Style-Based Daily Budget Tiers -->
-          <div style="margin-top: 2rem;">
-            <div class="card-micro-label">TRAVEL PERSONALIZATION TIERS</div>
-            <h3 style="font-family: var(--font-display); font-size: 1.3rem; color: #fff; margin-bottom: 1.25rem;">
-              Choose Your Daily Travel Style
+          <div style="margin-top: 1.75rem;">
+            <div class="card-micro-label">DAILY TRAVEL STYLE</div>
+            <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: #fff; margin-bottom: 0.85rem;">
+              Budget Style Tiers
             </h3>
             <div class="safar-styles-grid">
               ${Object.keys(b).map(k => {
                 const item = b[k];
                 return `
                   <div class="safar-style-card ${k === 'budget' ? 'style-recommended' : ''}">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
                       <span class="style-name-badge">${item.label || k}</span>
-                      ${k === 'budget' ? '<span style="font-size: 0.72rem; color: var(--amber-primary); font-weight: 700;">★ MOST POPULAR</span>' : ''}
+                      ${k === 'budget' ? '<span style="font-size: 0.68rem; color: var(--amber-primary); font-weight: 700;">★ POPULAR</span>' : ''}
                     </div>
-                    <div class="style-price">₹${item.daily.toLocaleString()} <span style="font-size: 0.75rem; color: var(--text-dim); font-weight: 400;">/ day</span></div>
+                    <div class="style-price">₹${item.daily.toLocaleString()} <span style="font-size: 0.72rem; color: var(--text-dim); font-weight: 400;">/ d</span></div>
                     <div class="style-desc">${item.stay}</div>
                   </div>
                 `;
@@ -1486,23 +1562,20 @@ export class UIManager {
             </div>
           </div>
 
-          <!-- 5. Must-Eat Street Food & Local Specialties -->
+          <!-- 5. Must-Eat Street Food & Local Culinary Gems -->
           ${foods.length > 0 ? `
-            <div style="margin-top: 2.25rem;">
-              <div class="card-micro-label">CULINARY INTELLIGENCE</div>
-              <h3 style="font-family: var(--font-display); font-size: 1.3rem; color: #fff; margin-bottom: 0.5rem;">
-                Must-Eat Street Food & Local Culinary Gems
+            <div style="margin-top: 1.75rem;">
+              <div class="card-micro-label">CULINARY GEMS</div>
+              <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: #fff; margin-bottom: 0.85rem;">
+                Must-Eat Street Food & Specialties
               </h3>
-              <p style="font-size: 0.82rem; color: var(--text-dim); margin-bottom: 1.25rem;">
-                Verified local favorites, authentic food stalls, price per portion, and optimal timing.
-              </p>
               <div class="safar-foods-grid">
                 ${foods.map(f => `
                   <div class="safar-food-card">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
-                      <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span style="font-size: 1.4rem;">${f.icon || '🍲'}</span>
-                        <strong style="color: #fff; font-size: 0.95rem; line-height: 1.3;">${f.name}</strong>
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.35rem;">
+                      <div style="display: flex; align-items: center; gap: 0.4rem;">
+                        <span style="font-size: 1.25rem;">${f.icon || '🍲'}</span>
+                        <strong style="color: #fff; font-size: 0.88rem; line-height: 1.25;">${f.name}</strong>
                       </div>
                       <span class="food-price-tag">${f.price || '₹50'}</span>
                     </div>
@@ -1516,15 +1589,11 @@ export class UIManager {
           ` : ''}
 
           <!-- 6. Day-by-Day Comprehensive Routine -->
-          <div style="margin-top: 2.5rem;">
-            <div class="card-micro-label">STEP-BY-STEP ITINERARY BLUEPRINT</div>
-            <h3 style="font-family: var(--font-display); font-size: 1.3rem; color: #fff; margin-bottom: 0.5rem;">
-              Day-by-Day Experience & Routine
+          <div style="margin-top: 2rem;">
+            <div class="card-micro-label">STEP-BY-STEP PACING</div>
+            <h3 style="font-family: var(--font-display); font-size: 1.15rem; color: #fff; margin-bottom: 0.85rem;">
+              Day-by-Day Routine
             </h3>
-            <p style="font-size: 0.82rem; color: var(--text-dim); margin-bottom: 1.5rem;">
-              Complete morning-to-night pacing matching Safar's practical ground wisdom.
-            </p>
-
             <div class="safar-routine-timeline">
               ${routines.map((day, idx) => `
                 <div class="safar-day-block">
@@ -1533,15 +1602,15 @@ export class UIManager {
                       <div class="safar-day-num">${day.day || `Day ${idx + 1}`}</div>
                       <h4 class="safar-day-title">${day.title}</h4>
                     </div>
-                    <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-                      ${day.spend_estimate ? `<span class="safar-day-spend-badge">Est. Day Spend: ₹${day.spend_estimate}</span>` : ''}
-                      <button class="btn-secondary-action btn-sm-compact btn-view-day-map" data-day="${idx + 1}" style="font-size: 0.72rem; padding: 0.25rem 0.6rem;">
+                    <div style="display: flex; gap: 0.4rem; align-items: center;">
+                      ${day.spend_estimate ? `<span class="safar-day-spend-badge">Est. ₹${day.spend_estimate}</span>` : ''}
+                      <button class="btn-secondary-action btn-sm-compact btn-view-day-map" data-day="${idx + 1}" style="font-size: 0.7rem; padding: 0.2rem 0.5rem;">
                         📍 Map
                       </button>
                     </div>
                   </div>
 
-                  <div style="display: grid; gap: 0.85rem; font-size: 0.85rem; line-height: 1.55;">
+                  <div style="display: grid; gap: 0.65rem; font-size: 0.82rem; line-height: 1.45;">
                     <div class="safar-phase-row">
                       <span class="safar-phase-badge">🌅 MORNING</span>
                       <div class="safar-phase-text">${day.morning}</div>
@@ -1560,12 +1629,41 @@ export class UIManager {
                     </div>
                   </div>
 
-                  <div class="safar-day-footer">
-                    <div>📍 <strong>Key Stops:</strong> ${day.stops || 'Historic sites & markets'}</div>
+                  <div class="safar-day-footer" style="margin-top: 0.75rem; font-size: 0.78rem;">
+                    <div>📍 <strong>Stops:</strong> ${day.stops || 'Heritage sites'}</div>
                     ${day.hotel ? `<div>🏨 <strong>Stay:</strong> ${day.hotel}</div>` : ''}
                   </div>
                 </div>
               `).join('')}
+            </div>
+          </div>
+
+          <!-- 7. Split With Friends Group Stepper & 1-Click WhatsApp Share -->
+          <div class="surface-card" style="padding: 1.25rem; margin-top: 2rem; background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border-subtle);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
+              <div>
+                <strong style="color: #fff; font-size: 0.92rem;">👥 Split With Friends</strong>
+                <div style="font-size: 0.74rem; color: var(--text-dim);">Dynamic group share calculator</div>
+              </div>
+              <div class="safar-split-stepper">
+                <button id="btn-split-minus">−</button>
+                <span id="safar-split-count">${travelers}</span>
+                <button id="btn-split-plus">+</button>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 0.65rem; margin-bottom: 0.85rem;">
+              <span style="font-size: 0.82rem; color: var(--text-sub);">Each Person Pays:</span>
+              <strong id="safar-split-pp" style="color: var(--amber-primary); font-size: 1.15rem; font-family: var(--font-display);">₹${perPerson.toLocaleString()}</strong>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem;">
+              <a id="btn-safar-share-wa" class="btn-primary-action btn-sm-compact" style="flex: 1; justify-content: center; background: #25D366; border-color: #25D366; color: #000; font-weight: 700; font-size: 0.74rem;" href="https://api.whatsapp.com/send?text=${encodeURIComponent(`Check out our trip to ${guide.city} on JOURNX: ₹${perPerson.toLocaleString()} per person! https://voting-group-diff-luck.trycloudflare.com`)}" target="_blank">
+                💬 Share on WhatsApp
+              </a>
+              <button id="btn-safar-copy-plan" class="btn-secondary-action btn-sm-compact" style="flex: 1; justify-content: center; font-size: 0.74rem;">
+                📋 Copy Plan
+              </button>
             </div>
           </div>
 
@@ -1575,10 +1673,16 @@ export class UIManager {
 
     this.dom.safarContainer.innerHTML = html;
 
+    // Ensure right panel is open to reveal results
+    const rightPanel = document.getElementById('safar-panel-right');
+    const btnOpenRight = document.getElementById('btn-open-right-panel');
+    if (rightPanel) rightPanel.classList.remove('collapsed');
+    if (btnOpenRight) btnOpenRight.style.display = 'none';
+
+    // Wire up buttons inside the guide
     const btnExplore = document.getElementById('btn-safar-explore-map');
     if (btnExplore) {
       btnExplore.addEventListener('click', () => {
-        this.switchTab('tab-map-weather');
         if (this.app.mapService && places.length > 0) {
           this.app.mapService.flyToPlace(0);
         }
@@ -1588,17 +1692,16 @@ export class UIManager {
     const btnTour = document.getElementById('btn-safar-tour');
     if (btnTour) {
       btnTour.addEventListener('click', () => {
-        this.switchTab('tab-map-weather');
         if (this.app.mapService) {
           this.app.mapService.playAnimatedTour();
         }
       });
     }
 
+    // Wire up individual Day Map buttons
     this.dom.safarContainer.querySelectorAll('.btn-view-day-map').forEach(btn => {
       btn.addEventListener('click', () => {
         const dayNum = parseInt(btn.getAttribute('data-day'));
-        this.switchTab('tab-map-weather');
         if (this.app.mapService && places.length > 0) {
           const matchIdx = places.findIndex(p => p.day === dayNum);
           if (matchIdx !== -1) {
@@ -1609,7 +1712,47 @@ export class UIManager {
         }
       });
     });
+
+    // Wire Split Stepper buttons
+    let currentSplitTravelers = travelers;
+    const countEl = document.getElementById('safar-split-count');
+    const ppEl = document.getElementById('safar-split-pp');
+    const btnMinus = document.getElementById('btn-split-minus');
+    const btnPlus = document.getElementById('btn-split-plus');
+
+    const updateSplit = () => {
+      if (countEl) countEl.textContent = currentSplitTravelers;
+      if (ppEl) ppEl.textContent = `₹${perPerson.toLocaleString()}`;
+    };
+
+    if (btnMinus) {
+      btnMinus.addEventListener('click', () => {
+        if (currentSplitTravelers > 1) {
+          currentSplitTravelers--;
+          updateSplit();
+        }
+      });
+    }
+
+    if (btnPlus) {
+      btnPlus.addEventListener('click', () => {
+        if (currentSplitTravelers < 12) {
+          currentSplitTravelers++;
+          updateSplit();
+        }
+      });
+    }
+
+    // Wire copy plan button
+    const btnCopy = document.getElementById('btn-safar-copy-plan');
+    if (btnCopy) {
+      btnCopy.addEventListener('click', () => {
+        const text = `🌟 JOURNX Voyage Plan: ${guide.city}, ${guide.state}\n💰 Estimated: ₹${perPerson.toLocaleString()} per person\n🗓️ Best Season: ${bt.recommended || 'Winter'}\n🍲 Must Eat: ${foods.map(f => f.name).slice(0, 3).join(', ')}\nView live on: https://voting-group-diff-luck.trycloudflare.com`;
+        navigator.clipboard.writeText(text).then(() => {
+          if (window.showToast) window.showToast('📋 Trip plan copied to clipboard!');
+        });
+      });
+    }
   }
+
 }
-
-

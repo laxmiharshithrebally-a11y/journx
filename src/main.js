@@ -2,14 +2,14 @@
 // Autonomous Multimodal Travel Intelligence Platform
 // Built for NVIDIA × Nebius AI Hackathon 2026
 
-import { GlobeIntro } from './modules/GlobeIntro.js?v=13.0';
-import { MapService } from './modules/MapService.js?v=13.0';
-import { WeatherService } from './modules/WeatherService.js?v=13.0';
-import { NemotronAgent } from './modules/NemotronAgent.js?v=13.0';
-import { TripTwin } from './modules/TripTwin.js?v=13.0';
-import { TripGuardian } from './modules/TripGuardian.js?v=13.0';
-import { AudioEngine } from './modules/AudioEngine.js?v=13.0';
-import { UIManager } from './modules/UIManager.js?v=13.0';
+import { GlobeIntro } from './modules/GlobeIntro.js?v=14.0';
+import { MapService } from './modules/MapService.js?v=14.0';
+import { WeatherService } from './modules/WeatherService.js?v=14.0';
+import { NemotronAgent } from './modules/NemotronAgent.js?v=14.0';
+import { TripTwin } from './modules/TripTwin.js?v=14.0';
+import { TripGuardian } from './modules/TripGuardian.js?v=14.0';
+import { AudioEngine } from './modules/AudioEngine.js?v=14.0';
+import { UIManager } from './modules/UIManager.js?v=14.0';
 
 class JournXApp {
   constructor() {

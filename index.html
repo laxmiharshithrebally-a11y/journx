@@ -16,7 +16,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <!-- Application Stylesheet -->
-  <link rel="stylesheet" href="./src/styles.css?v=13.0">
+  <link rel="stylesheet" href="./src/styles.css?v=14.0">
 </head>
 <body>
 
@@ -202,70 +202,96 @@
   <!-- ═══════════════════════════════════════════════════════════════
        VIEW 3: JOURNX COMMAND CENTER (THE MAIN WORKSPACE)
   ═══════════════════════════════════════════════════════════════ -->
-  <div id="view-app" class="journx-view">
-    
-    <!-- Top Command Navigation -->
-    <nav class="command-header-navbar">
-      <div class="brand-identity-cluster">
-        <div class="brand-symbol-box">🌐</div>
-        <div class="brand-wordmark">JOURN<span>X</span></div>
+    <div id="view-app" class="journx-view safar-cockpit-stage">
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         FULL-SCREEN MAP BACKDROP (SAFAR COCKPIT ARCHITECTURE)
+    ═══════════════════════════════════════════════════════════════ -->
+    <div id="map-backdrop-container">
+      <div id="leaflet-route-map"></div>
+      <div id="google-native-map" style="display: none;"></div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         FLOATING TOP PILL NAVIGATION (SAFAR STYLE)
+    ═══════════════════════════════════════════════════════════════ -->
+    <header class="safar-top-pill-nav">
+      <div class="safar-top-brand">
+        <span style="font-size: 1.25rem;">🌐</span>
+        <div>JOURN<span>X</span></div>
       </div>
 
-      <div class="command-nav-tabs">
-        <button class="command-tab-btn active" data-tab="tab-planner">
-          <span>🗺️</span> Plan Journey
-        </button>
-        <button class="command-tab-btn" data-tab="tab-map-weather">
-          <span>📍</span> Map & Radar
-        </button>
-        <button class="command-tab-btn" data-tab="tab-trip-twin">
-          <span>🧬</span> Trip Twin
-        </button>
-        <button class="command-tab-btn" data-tab="tab-guardian">
-          <span>🛡️</span> Trip Guardian
-        </button>
-        <button class="command-tab-btn" data-tab="tab-itinerary-expenses">
-          <span>📅</span> Itinerary & Expenses
-        </button>
-        <button class="command-tab-btn" data-tab="tab-explore">
-          <span>🌍</span> Explore
-        </button>
-        <button class="command-tab-btn" data-tab="tab-profile">
-          <span>👤</span> Profile
-        </button>
+      <div style="height: 18px; width: 1px; background: rgba(255,255,255,0.15);"></div>
+
+      <!-- Quick Indian Corridors -->
+      <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
+        <button class="quick-corridor-chip" data-from="Delhi" data-to="Varanasi">🛕 Varanasi</button>
+        <button class="quick-corridor-chip" data-from="Delhi" data-to="Goa">🏖️ Goa</button>
+        <button class="quick-corridor-chip" data-from="Delhi" data-to="Jaipur">🏰 Jaipur</button>
+        <button class="quick-corridor-chip" data-from="Delhi" data-to="Manali">🏔️ Manali</button>
       </div>
 
-      <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
-        <div class="badge-tag-pill" style="margin-bottom: 0; padding: 0.3rem 0.65rem; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); color: var(--emerald-success); font-family: var(--font-mono); font-size: 0.72rem; display: inline-flex; align-items: center; gap: 0.4rem;">
-          <span style="display:inline-block; width:6px; height:6px; background:var(--emerald-success); border-radius:50%; box-shadow:0 0 6px var(--emerald-success);"></span>
-          LATENCY: 12ms // LIVE
+      <div style="height: 18px; width: 1px; background: rgba(255,255,255,0.15);"></div>
+
+      <!-- Action Controls -->
+      <div style="display: flex; gap: 0.4rem; align-items: center;">
+        <div class="badge-tag-pill" style="margin-bottom: 0; padding: 0.25rem 0.6rem; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); color: var(--emerald-success); font-family: var(--font-mono); font-size: 0.7rem;">
+          <span style="display:inline-block; width:5px; height:5px; background:var(--emerald-success); border-radius:50%; box-shadow:0 0 6px var(--emerald-success); margin-right: 4px;"></span>
+          12ms // LIVE
         </div>
-        <button id="btn-theme-switcher" class="btn-secondary-action btn-sm-compact" title="Switch Theme Palette" style="border-color: var(--amber-primary); color: #fff;">
-          🎨 Theme: Obsidian Gold ▾
+        <button id="btn-theme-switcher" class="btn-secondary-action btn-sm-compact" style="font-size: 0.72rem; padding: 0.3rem 0.65rem;">
+          🎨 Theme
         </button>
-        <button id="btn-judge-tour" class="btn-secondary-action btn-sm-compact" style="border-color: #8b5cf6; color: #c4b5fd; background: rgba(139, 92, 246, 0.16); font-weight: 600;" title="2-Minute Guided Innovation Tour for Hackathon Reviewers">
-          🧭 2-Min Judge Tour
+        <button id="btn-audio-toggle" class="btn-secondary-action btn-sm-compact" style="font-size: 0.72rem; padding: 0.3rem 0.65rem;">
+          🔇 Sound
         </button>
-        <button id="btn-audio-toggle" class="btn-secondary-action btn-sm-compact" title="Toggle Procedural Cockpit Sound Design">
-          🔇 Audio Off
+        <button id="btn-open-voyage-pass" class="btn-primary-action btn-sm-compact" style="font-size: 0.72rem; padding: 0.3rem 0.65rem; background: rgba(245, 158, 11, 0.22); border-color: var(--amber-primary); color: #fff;">
+          🎫 Pass
         </button>
-        <button id="btn-listen-briefing" class="btn-primary-action btn-sm-compact" style="background: rgba(245, 158, 11, 0.16); border-color: var(--amber-primary); color: #fff;">
-          🔊 Route Voice Briefing
-        </button>
-        <div class="badge-tag-pill" style="margin-bottom: 0; padding: 0.35rem 0.85rem;">
+        <div class="badge-tag-pill" style="margin-bottom: 0; padding: 0.25rem 0.65rem; font-size: 0.72rem;">
           <span id="app-user-name-badge">👤 Harshith (Verified)</span>
         </div>
-        <button id="btn-app-logout" class="btn-secondary-action btn-sm-compact" style="color: var(--rose-danger);">
+        <button id="btn-app-logout" class="btn-secondary-action btn-sm-compact" style="color: var(--rose-danger); font-size: 0.72rem; padding: 0.3rem 0.6rem;">
           Sign Out
         </button>
       </div>
-    </nav>
+    </header>
 
-    <main class="command-main-workspace">
-      
-      <!-- ── TAB 1: MAIN JOURNEY PLANNER & MULTIMODAL COMPARISON ── -->
-      <section id="tab-planner" class="command-tab-page" style="display: block;">
-        
+    <!-- ═══════════════════════════════════════════════════════════════
+         FLOATING MIDDLE HUD: WAYPOINTS & ANIMATED TRIP TOUR
+    ═══════════════════════════════════════════════════════════════ -->
+    <div class="safar-middle-hud" id="safar-middle-hud">
+      <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--amber-primary); font-weight: 700;">WAYPOINTS:</span>
+      <div id="map-waypoints-ribbon" class="map-waypoints-ribbon" style="margin-bottom:0; padding:0;"></div>
+      <button id="btn-play-map-tour" class="btn-primary-action btn-sm-compact" style="background: rgba(245, 158, 11, 0.22); border-color: var(--amber-primary); color: #fff; font-size: 0.74rem; white-space: nowrap;">
+        ▶ Play Tour
+      </button>
+      <div style="display: flex; gap: 0.25rem; margin-left: 0.5rem; align-items: center;">
+        <button class="map-basemap-btn active" data-basemap="google-streets" style="font-size: 0.68rem; padding: 0.2rem 0.45rem;">🗺️ Streets</button>
+        <button class="map-basemap-btn" data-basemap="google-satellite" style="font-size: 0.68rem; padding: 0.2rem 0.45rem;">🛰️ Sat</button>
+        <button class="map-basemap-btn" data-basemap="google-terrain" style="font-size: 0.68rem; padding: 0.2rem 0.45rem;">⛰️ Terrain</button>
+      </div>
+    </div>
+
+    <!-- Edge Trigger Buttons when Panels are collapsed -->
+    <button id="btn-open-left-panel" class="safar-panel-edge-btn left">
+      <span>▶</span> <span>Plan Journey</span>
+    </button>
+    <button id="btn-open-right-panel" class="safar-panel-edge-btn right">
+      <span>Blueprint & Itinerary</span> <span>◀</span>
+    </button>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         FLOATING LEFT GLASS PANEL: SEARCH, STEPPERS & AI CONCIERGE
+    ═══════════════════════════════════════════════════════════════ -->
+    <aside id="safar-panel-left" class="safar-panel safar-panel-left">
+      <div class="safar-panel-head">
+        <div class="safar-panel-title">
+          <span>🧭</span> <span>JOURNEY PLANNER</span>
+        </div>
+        <button id="btn-collapse-left-panel" class="safar-panel-close-btn" title="Collapse Panel">◀</button>
+      </div>
+      <div class="safar-panel-body">
         <!-- Conversational AI Travel Concierge & Goal Intelligence (Safar-Style) -->
         <div class="ai-natural-prompt-box">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
@@ -406,7 +432,30 @@
         </div>
 
         <!-- Pre-Planning Confirmation Card (Section 18 Specification) -->
-        <div id="journey-confirmation-card" class="confirmation-card-banner">
+        
+      </div>
+    </aside>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         FLOATING RIGHT GLASS PANEL: BLUEPRINT, SAFAR DETAILS, TWIN, GUARDIAN
+    ═══════════════════════════════════════════════════════════════ -->
+    <aside id="safar-panel-right" class="safar-panel safar-panel-right">
+      <div class="safar-panel-head">
+        <div class="safar-panel-title">
+          <span>🗺️</span> <span id="safar-right-title">BLUEPRINT</span>
+        </div>
+        <div style="display: flex; gap: 0.3rem; align-items: center;">
+          <button class="command-tab-btn active" data-tab="tab-planner" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; border-radius: 8px;">Plan</button>
+          <button class="command-tab-btn" data-tab="tab-trip-twin" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; border-radius: 8px;">Twin</button>
+          <button class="command-tab-btn" data-tab="tab-guardian" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; border-radius: 8px;">Guardian</button>
+          <button class="command-tab-btn" data-tab="tab-itinerary-expenses" style="padding: 0.25rem 0.55rem; font-size: 0.7rem; border-radius: 8px;">Expenses</button>
+          <button id="btn-collapse-right-panel" class="safar-panel-close-btn" title="Collapse Panel" style="margin-left: 0.2rem;">▶</button>
+        </div>
+      </div>
+      <div class="safar-panel-body">
+        
+        <div id="tab-planner" class="command-tab-page" style="display: block;">
+          <div id="journey-confirmation-card" class="confirmation-card-banner">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
             <div>
               <div class="card-micro-label">CONFIRMATION PANEL // REVIEW JOURNEY PARAMETERS</div>
@@ -501,193 +550,9 @@
       </section>
 
       <!-- ── TAB 2: INTERACTIVE MAP & WEATHER RADAR ── -->
-      <section id="tab-map-weather" class="command-tab-page" style="display: none;">
-        <div class="map-weather-split-grid">
-          
-          <!-- Leaflet Interactive Map -->
-          <div class="surface-card" style="padding: 1.4rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-              <div>
-                <div class="card-micro-label">GOOGLE MAPS PLATFORM // MULTIMODAL CORRIDOR ENGINE</div>
-                <h3 style="font-family: var(--font-display); font-size: 1.25rem; color: #fff;">Interactive Corridor Map</h3>
-              </div>
-              <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-                <button id="btn-gmaps-key-modal" class="btn-secondary-action btn-sm-compact" style="border-color: #4285F4; color: #93C5FD; background: rgba(66, 133, 244, 0.12);" title="Configure Real Google Maps API Key">
-                  🔑 Google Maps API
-                </button>
-                <button id="btn-open-google-maps" class="btn-primary-action btn-sm-compact" style="background: rgba(66, 133, 244, 0.18); border-color: #4285F4; color: #fff;">
-                  🧭 Open in Google Maps ↗
-                </button>
-                <span id="badge-map-mode-status" class="badge-tag-pill" style="margin-bottom: 0; padding: 0.35rem 0.85rem;">GOOGLE TILES ACTIVE</span>
-              </div>
-            </div>
+      
 
-            <!-- Toolbar Row: Mode Switcher & Google Maps Base Map Picker -->
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem; flex-wrap: wrap;">
-              <!-- Multimodal Map Layer Switcher -->
-              <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
-                <button class="map-mode-btn active" data-map-mode="Road">🚗 Road Highway</button>
-                <button class="map-mode-btn" data-map-mode="Train">🚆 Rail Corridor</button>
-                <button class="map-mode-btn" data-map-mode="Flight">✈️ Flight Arc</button>
-              </div>
-
-              <!-- Google Maps Base Layer Switcher -->
-              <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
-                <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dim); margin-right: 0.2rem;">MAP:</span>
-                <button class="map-basemap-btn active" data-basemap="google-streets">🗺️ Google Streets</button>
-                <button class="map-basemap-btn" data-basemap="google-satellite">🛰️ Satellite Hybrid</button>
-                <button class="map-basemap-btn" data-basemap="google-terrain">⛰️ Terrain</button>
-                <button class="map-basemap-btn" data-basemap="google-native">⚡ 3D Vector (SDK)</button>
-                <button class="map-basemap-btn" data-basemap="osm">🌐 OSM</button>
-              </div>
-            </div>
-
-            <!-- Interactive Map Waypoint Explorer & Animated Tour Ribbon -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem; background: rgba(15, 23, 42, 0.6); padding: 0.65rem 1rem; border-radius: 12px; border: 1px solid var(--border-subtle);">
-              <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-                <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--amber-primary); font-weight: 700;">WAYPOINTS:</span>
-                <div id="map-waypoints-ribbon" class="map-waypoints-ribbon" style="margin-bottom:0; padding:0;"></div>
-              </div>
-              <button id="btn-play-map-tour" class="btn-primary-action btn-sm-compact" style="background: rgba(245, 158, 11, 0.22); border-color: var(--amber-primary); color: #fff; font-size: 0.76rem;">
-                ▶ Play Interactive Trip Tour
-              </button>
-            </div>
-
-            <div id="map-canvas-container" style="position: relative; width: 100%; height: 480px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-subtle);">
-              <div id="leaflet-route-map" style="position: absolute; top:0; left:0; width: 100%; height: 100%;"></div>
-              <div id="google-native-map" style="position: absolute; top:0; left:0; width: 100%; height: 100%; display: none;"></div>
-            </div>
-          </div>
-
-          <!-- Real Weather Radar -->
-          <div class="surface-card" style="padding: 1.4rem;">
-            <div class="card-micro-label">ATMOSPHERIC RADAR TELEMETRY // OPEN-METEO API</div>
-            <h3 style="font-family: var(--font-display); font-size: 1.2rem; color: #fff; margin-bottom: 1.25rem;">Live Weather Radar</h3>
-
-            <div style="display: grid; gap: 1rem;">
-              <div class="surface-card" style="padding: 1.2rem; background: var(--bg-core);">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <div>
-                    <strong id="wt-origin-name" style="color: #fff; font-size: 1.05rem;">Hyderabad</strong>
-                    <div id="wt-origin-cond" style="color: var(--cyan-accent); font-size: 0.84rem;">Clear</div>
-                  </div>
-                  <div id="wt-origin-temp" style="font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: #fff;">30°C</div>
-                </div>
-              </div>
-
-              <div class="surface-card" style="padding: 1.2rem; background: var(--bg-core);">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <div>
-                    <strong id="wt-dest-name" style="color: #fff; font-size: 1.05rem;">Goa</strong>
-                    <div id="wt-dest-cond" style="color: var(--emerald-success); font-size: 0.84rem;">Partly Cloudy</div>
-                  </div>
-                  <div id="wt-dest-temp" style="font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: #fff;">29°C</div>
-                </div>
-              </div>
-
-              <div class="surface-card" style="padding: 1.2rem; background: var(--bg-core); border-left: 4px solid var(--emerald-success);">
-                <div class="card-micro-label">ROAD FRICTION INDEX</div>
-                <strong id="wt-traction-val" style="color: #fff; font-size: 0.95rem;">Optimal Grip (1.18μ)</strong>
-                <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.2rem;">Dry pavement confirmed on trunk highway</div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Corridor Elevation Profile & Altitude Topology -->
-        <div class="surface-card" style="padding: 1.6rem 2rem; margin-top: 1.75rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
-            <div>
-              <div class="card-micro-label">TOPOGRAPHIC ELEVATION PROFILE // HIGHWAY GRADIENT RADAR</div>
-              <h3 style="font-family: var(--font-display); font-size: 1.25rem; color: #fff;">Corridor Elevation & Alpine Pass Topology</h3>
-            </div>
-            <div style="display: flex; gap: 1.5rem; font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); flex-wrap: wrap;">
-              <span>SUMMIT: <strong style="color: var(--amber-primary);">810m (Chorla Ghat)</strong></span>
-              <span>MIN ALT: <strong style="color: var(--cyan-accent);">12m (Coastal Panaji)</strong></span>
-              <span>AVG INCLINE: <strong style="color: #fff;">2.4%</strong></span>
-            </div>
-          </div>
-
-          <!-- SVG Elevation Profile Canvas Graphic -->
-          <div style="width: 100%; height: 160px; position: relative; background: var(--bg-core); border-radius: 14px; border: 1px solid var(--border-subtle); overflow: hidden; padding: 0.5rem 1rem;">
-            <svg width="100%" height="100%" viewBox="0 0 800 130" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="elevationGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.35"/>
-                  <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.0"/>
-                </linearGradient>
-              </defs>
-              <!-- Filled Elevation Area -->
-              <path d="M 0,65 Q 120,75 220,55 T 440,78 T 600,22 T 680,18 L 800,118 L 800,130 L 0,130 Z" fill="url(#elevationGrad)"/>
-              <!-- Line Curve -->
-              <path d="M 0,65 Q 120,75 220,55 T 440,78 T 600,22 T 680,18 L 800,118" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
-              <!-- Milestone Dots -->
-              <circle cx="10" cy="65" r="5" fill="#F59E0B" stroke="#fff" stroke-width="2"/>
-              <text x="15" y="55" fill="#fff" font-size="11" font-family="'Plus Jakarta Sans',sans-serif">Hyderabad (540m)</text>
-
-              <circle cx="220" cy="55" r="4" fill="#06B6D4"/>
-              <text x="220" y="45" fill="#94A3B8" font-size="10">Mahbubnagar (490m)</text>
-
-              <circle cx="440" cy="78" r="4" fill="#06B6D4"/>
-              <text x="440" y="98" fill="#94A3B8" font-size="10">Raichur Plains (380m)</text>
-
-              <circle cx="680" cy="18" r="6" fill="#EF4444" stroke="#fff" stroke-width="2"/>
-              <text x="630" y="12" fill="#FBBF24" font-weight="bold" font-size="11">Chorla Ghat Summit (810m)</text>
-
-              <circle cx="790" cy="118" r="5" fill="#10B981" stroke="#fff" stroke-width="2"/>
-              <text x="710" y="112" fill="#10B981" font-size="11">Goa Coast (15m)</text>
-            </svg>
-          </div>
-        </div>
-
-        <!-- Sequential Waypoint Guidance & FASTag Toll Manifest -->
-        <div class="surface-card" style="padding: 1.6rem 2rem; margin-top: 1.75rem;">
-          <div class="card-micro-label">TURN-BY-TURN WAYPOINT GUIDANCE // HIGHWAY TELEMETRY</div>
-          <h3 style="font-family: var(--font-display); font-size: 1.25rem; color: #fff; margin-bottom: 1.25rem;">Sequential Waypoint & Toll Manifest</h3>
-
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
-            <div class="surface-card" style="padding: 1rem; background: var(--bg-core); border-left: 3px solid var(--amber-primary);">
-              <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-family: var(--font-mono); color: var(--text-dim);">
-                <span>KM 0 // DEPARTURE</span>
-                <span style="color: var(--emerald-success);">Ingress Verified</span>
-              </div>
-              <strong style="color: #fff; font-size: 0.96rem; display: block; margin: 0.3rem 0;">Gachibowli Outer Ring Road (ORR)</strong>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">FASTag Toll: ₹110 deducted &bull; 8-Lane Expressway</div>
-            </div>
-
-            <div class="surface-card" style="padding: 1rem; background: var(--bg-core); border-left: 3px solid var(--cyan-accent);">
-              <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-family: var(--font-mono); color: var(--text-dim);">
-                <span>KM 148 // REFUEL & EV</span>
-                <span style="color: var(--cyan-accent);">Amenities Verified</span>
-              </div>
-              <strong style="color: #fff; font-size: 0.96rem; display: block; margin: 0.3rem 0;">Jadcherla Expressway Oasis</strong>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">BPCL Fuel Station &bull; 60kW DC Supercharger &bull; Clean Restrooms</div>
-            </div>
-
-            <div class="surface-card" style="padding: 1rem; background: var(--bg-core); border-left: 3px solid var(--amber-primary);">
-              <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-family: var(--font-mono); color: var(--text-dim);">
-                <span>KM 320 // TOLL BAND</span>
-                <span style="color: var(--amber-primary);">FASTag Live</span>
-              </div>
-              <strong style="color: #fff; font-size: 0.96rem; display: block; margin: 0.3rem 0;">Raichur NH-167 Toll Plaza</strong>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">FASTag Toll: ₹165 deducted &bull; 4-Lane Trunk Corridor</div>
-            </div>
-
-            <div class="surface-card" style="padding: 1rem; background: var(--bg-core); border-left: 3px solid var(--rose-danger);">
-              <div style="display: flex; justify-content: space-between; font-size: 0.76rem; font-family: var(--font-mono); color: var(--text-dim);">
-                <span>KM 560 // ALPINE INCLINE</span>
-                <span style="color: var(--amber-primary);">Grip Advisory 0.74μ</span>
-              </div>
-              <strong style="color: #fff; font-size: 0.96rem; display: block; margin: 0.3rem 0;">Chorla Ghat Alpine Mountain Pass</strong>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">Hairpin Curves &bull; Elevation 810m &bull; Maintain Headway</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── TAB 3: TRIP TWIN (SIMULATION ENVIRONMENT) ── -->
-      <section id="tab-trip-twin" class="command-tab-page" style="display: none;">
+        <section id="tab-trip-twin" class="command-tab-page" style="display: none;">
         <div class="surface-card" style="padding: 1.8rem 2rem; margin-bottom: 1.75rem;">
           <div class="card-micro-label">FLAGSHIP SIMULATION ENVIRONMENT</div>
           <h2 style="font-family: var(--font-display); font-size: 1.6rem; color: #fff;">Trip Twin: Parameter Perturbation Engine</h2>
@@ -774,7 +639,8 @@
       </section>
 
       <!-- ── TAB 4: TRIP GUARDIAN (DISRUPTION & REPLANNING) ── -->
-      <section id="tab-guardian" class="command-tab-page" style="display: none;">
+      
+        <section id="tab-guardian" class="command-tab-page" style="display: none;">
         <div class="surface-card" style="padding: 1.8rem 2rem; margin-bottom: 1.75rem;">
           <div class="card-micro-label">AUTONOMOUS OPERATIONS & DISRUPTION MANAGEMENT</div>
           <h2 style="font-family: var(--font-display); font-size: 1.6rem; color: #fff;">Trip Guardian: 5-Step Replanning Loop</h2>
@@ -843,7 +709,8 @@
       </section>
 
       <!-- ── TAB 5: ITINERARY & EXPENSES ── -->
-      <section id="tab-itinerary-expenses" class="command-tab-page" style="display: none;">
+      
+        <section id="tab-itinerary-expenses" class="command-tab-page" style="display: none;">
         <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.75rem;">
           
           <!-- Day by Day Itinerary -->
@@ -960,90 +827,12 @@
       </section>
 
       <!-- ── TAB 6: GLOBAL EXPLORE ── -->
-      <section id="tab-explore" class="command-tab-page" style="display: none;">
-        <div class="surface-card" style="padding: 1.8rem 2rem; margin-bottom: 1.75rem;">
-          <div class="card-micro-label">GLOBAL DESTINATION DISCOVERY</div>
-          <h2 style="font-family: var(--font-display); font-size: 1.6rem; color: #fff;">Explore Iconic Corridors & Landmarks</h2>
-          <p style="color: var(--text-sub); font-size: 0.92rem; margin-top: 0.35rem;">
-            Discover heritage sites, coastal drives, and alpine crossings dynamically resolved via global location APIs.
-          </p>
-        </div>
+      
+      </div>
+    </aside>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
-          <div class="surface-card" style="padding: 1.4rem;">
-            <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">🗼 Eiffel Tower</div>
-            <strong style="color: #fff;">Paris, France</strong>
-            <div style="font-size: 0.84rem; color: var(--text-dim); margin-top: 0.3rem;">Historic cultural landmark & Seine River corridor.</div>
-          </div>
-          <div class="surface-card" style="padding: 1.4rem;">
-            <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">🕌 Charminar & Golconda</div>
-            <strong style="color: #fff;">Hyderabad, India</strong>
-            <div style="font-size: 0.84rem; color: var(--text-dim); margin-top: 0.3rem;">430-year-old architectural monument & heritage bazaars.</div>
-          </div>
-          <div class="surface-card" style="padding: 1.4rem;">
-            <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">🏛️ Colosseum</div>
-            <strong style="color: #fff;">Rome, Italy</strong>
-            <div style="font-size: 0.84rem; color: var(--text-dim); margin-top: 0.3rem;">Ancient Roman amphitheater & archaeological forum.</div>
-          </div>
-          <div class="surface-card" style="padding: 1.4rem;">
-            <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">🏔️ Rohtang Pass</div>
-            <strong style="color: #fff;">Manali to Leh, India</strong>
-            <div style="font-size: 0.84rem; color: var(--text-dim); margin-top: 0.3rem;">High Himalayan road trip pass reaching 3,980m elevation.</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── TAB 7: USER PROFILE ── -->
-      <section id="tab-profile" class="command-tab-page" style="display: none;">
-        <div class="surface-card" style="padding: 1.8rem 2rem; max-width: 800px;">
-          <h2 style="font-family: var(--font-display); font-size: 1.6rem; color: #fff; margin-bottom: 1.5rem;">Traveler Profile & Vehicle Specs</h2>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
-            <div>
-              <label class="form-label-tag">NAME</label>
-              <input type="text" class="form-input-control" value="Harshith (Verified Traveler)" readonly>
-            </div>
-            <div>
-              <label class="form-label-tag">EMAIL</label>
-              <input type="text" class="form-input-control" value="traveler@journx.ai" readonly>
-            </div>
-            <div>
-              <label class="form-label-tag">HOME CITY</label>
-              <input type="text" class="form-input-control" value="Hyderabad, India">
-            </div>
-            <div>
-              <label class="form-label-tag">DEFAULT BUDGET</label>
-              <input type="text" class="form-input-control" value="₹60,000">
-            </div>
-            <div>
-              <label class="form-label-tag">VEHICLE PROFILE</label>
-              <input type="text" class="form-input-control" value="Diesel SUV (4x4)">
-            </div>
-            <div>
-              <label class="form-label-tag">CALIBRATED MILEAGE</label>
-              <input type="text" class="form-input-control" value="13.5 km/L">
-            </div>
-
-            <!-- Google Maps API Key Configuration -->
-            <div style="grid-column: span 2; border-top: 1px solid var(--border-subtle); padding-top: 1.25rem; margin-top: 0.5rem;">
-              <div class="card-micro-label">GOOGLE MAPS PLATFORM API INTEGRATION</div>
-              <label class="form-label-tag">GOOGLE MAPS API KEY (OPTIONAL // OFFICIAL DIRECTIONS & PLACES API)</label>
-              <div style="display: flex; gap: 0.75rem;">
-                <input type="password" id="input-gmaps-key" class="form-input-control" placeholder="AIzaSy... (leave blank to use built-in Google Maps tiles)">
-                <button type="button" id="btn-save-gmaps-key" class="btn-primary-action btn-sm-compact">Save Key</button>
-              </div>
-              <div style="font-size: 0.76rem; color: var(--text-dim); margin-top: 0.4rem;">
-                Supports official Google Maps Directions routing, Google Satellite Photorealistic Hybrid tiles, and Google Navigation.
-              </div>
-            </div>
-          </div>
-
-          <button class="btn-primary-action btn-sm-compact" onclick="window.showToast('✅ Profile & vehicle preferences saved to database.')">Save Profile Changes</button>
-        </div>
-      </section>
-
-    </main>
   </div>
+</div>
 
   <!-- ═══════════════════════════════════════════════════════════════
        LUXURY DIGITAL VOYAGE PASS MODAL (BOARDING DOSSIER)
@@ -1331,6 +1120,6 @@
   </script>
 
   <!-- Master Application Script -->
-  <script type="module" src="./src/main.js?v=13.0"></script>
+  <script type="module" src="./src/main.js?v=14.0"></script>
 </body>
 </html>
